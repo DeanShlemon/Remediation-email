@@ -1,8 +1,8 @@
 **Subject:** Vulnerability Remediation Commands & Scripts for Testing and Deployment
 
-**Hi [Team],**
+**Hi Jimmy and Team,**
 
-Based on our initial vulnerability scan and assessment, we have prepared remediation commands and scripts to help you tackle the initial remediation efforts. These can be integrated into your deployment platform (e.g., SCCM). Please test them before deploying to production.
+Based on our initial vulnerability scan and assessment, we have prepared remediation commands and scripts to assist with the remediation efforts. These can be integrated into your deployment platform (e.g., SCCM). Please review and test them before deploying to production.
 
 All commands below should be run as **Administrator**.
 
@@ -10,14 +10,18 @@ All commands below should be run as **Administrator**.
 
 ### 1. Windows OS Updates (Re-enable Automatic Updates)
 
-Run this in **Command Prompt (Admin)**:
+Run the following commands in **Command Prompt (Admin)**:
+
 ```shell
-reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" /v ScheduledInstallDay /t REG_DWORD /d 0 /f; reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" /v NoAutoUpdate /t REG_DWORD /d 0 /f; reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" /v AUOptions /t REG_DWORD /d 4 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" /v ScheduledInstallDay /t REG_DWORD /d 0 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" /v NoAutoUpdate /t REG_DWORD /d 0 /f
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" /v AUOptions /t REG_DWORD /d 4 /f
 ```
 
 Then open **Settings > Windows Update** and install all pending updates until none remain.
 
-Verify with:
+Verify the configuration with:
+
 ```shell
 reg query "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU"
 ```
@@ -26,37 +30,48 @@ reg query "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU"
 
 ### 2. Guest Account Group Membership (Remove from Administrators & Disable)
 
-Run these in **Command Prompt (Admin)** one at a time:
+Run the following commands in **Command Prompt (Admin)**:
+
 ```shell
 net localgroup Administrators Guest /delete
-```
-```shell
 net user Guest /active:no
 ```
+
+Verify the changes with:
+
+```shell
+net localgroup Administrators
+net user Guest
+```
+
+The Guest account should no longer be a member of the local Administrators group, and its account status should be inactive.
 
 ---
 
 ### 3. Third-Party Software Removal (Outdated Wireshark & WinPcap)
 
-Run this **PowerShell script** as Administrator. You can download and execute it directly:
-```powershell
-Invoke-WebRequest -Uri "https://raw.githubusercontent.com/kenbananola/ken-remediation-scripts/main/wireshark-winpcap-force-remove.ps1" -OutFile "$env:TEMP\wireshark-remove.ps1"; PowerShell -ExecutionPolicy Bypass -File "$env:TEMP\wireshark-remove.ps1"
-```
+The following PowerShell script is available to assist with the removal of Wireshark and WinPcap.
 
-Or view/download the script manually here: [wireshark-winpcap-force-remove.ps1](https://github.com/kenbananola/ken-remediation-scripts/blob/main/wireshark-winpcap-force-remove.ps1)
+[View Wireshark and WinPcap Removal Script](https://github.com/kenbananola/ken-remediation-scripts/blob/main/wireshark-winpcap-force-remove.ps1)
+
+Please review the script, verify its integrity and test it in a controlled environment before running it with administrative privileges.
+
+Once completed, verify that Wireshark and WinPcap have been successfully uninstalled.
 
 ---
 
-### 4. SMB Signing (Re-enable)
+### 4. SMB Signing (Require SMB Signing)
 
-Run this in **PowerShell (Admin)**:
+Run the following command in **PowerShell (Admin)**:
+
 ```powershell
 Set-SmbServerConfiguration -RequireSecuritySignature $true -EnableSecuritySignature $true -Force
 ```
 
-Verify with:
+Verify the configuration with:
+
 ```powershell
-Get-SmbServerConfiguration | Select RequireSecuritySignature, EnableSecuritySignature
+Get-SmbServerConfiguration | Select-Object RequireSecuritySignature, EnableSecuritySignature
 ```
 
 Both values should return **True**.
@@ -65,12 +80,14 @@ Both values should return **True**.
 
 ### 5. RDP Network Level Authentication (Re-enable NLA)
 
-Run this in **PowerShell (Admin)**:
+Run the following command in **PowerShell (Admin)**:
+
 ```powershell
 Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" -Name "UserAuthentication" -Value 1 -Force
 ```
 
-Verify with:
+Verify the configuration with:
+
 ```powershell
 Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" -Name "UserAuthentication"
 ```
@@ -79,24 +96,30 @@ Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\W
 
 ---
 
-### 6. Weak LAN Manager Authentication Level (Restore to Secure Default)
+### 6. Weak LAN Manager Authentication Level (Enforce NTLMv2)
 
-Run this in **Command Prompt (Admin)**:
+Run the following command in **Command Prompt (Admin)**:
+
 ```shell
 reg add "HKLM\SYSTEM\CurrentControlSet\Control\Lsa" /v LmCompatibilityLevel /t REG_DWORD /d 5 /f
 ```
 
-Verify with:
+Verify the configuration with:
+
 ```shell
 reg query "HKLM\SYSTEM\CurrentControlSet\Control\Lsa" /v LmCompatibilityLevel
 ```
 
-It should return **0x5**.
+`LmCompatibilityLevel` should return **0x5**.
 
 ---
 
+Please ensure that all proposed changes are tested for compatibility and approved through the appropriate change management process before production deployment.
+
+Once remediation is complete, please let me know so we can conduct follow-up vulnerability scans to verify the results.
+
 Let me know if you have any questions or need any adjustments!
 
-Best regards,
+Best regards,  
 **Dean Shlemon, Security Analyst**<br/>
 **Governance, Risk, and Compliance**
