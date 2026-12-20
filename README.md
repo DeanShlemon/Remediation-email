@@ -98,5 +98,5 @@ It should return **0x5**.
 Let me know if you have any questions or need any adjustments!
 
 Best regards,
-**[Dean Shlemon], Security Analyst**<br/>
+**Dean Shlemon, Security Analyst**<br/>
 **Governance, Risk, and Compliance**
